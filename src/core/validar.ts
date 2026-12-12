@@ -1,3 +1,4 @@
+import { analisarMarkdown } from './markdown';
 import { LINGUAGENS, NOMES_DAS_LINGUAGENS, type Limites, type Problema } from './tipos';
 
 export interface Resultado {
@@ -55,7 +56,14 @@ export function validar(p: Problema): Resultado {
     erros.push(`O nome curto "${curto}" é reservado. Escolha outro.`);
 
   if (p.enunciado === null) avisos.push('O problema está sem enunciado.');
-  else if (p.enunciado.conteudo.length === 0) erros.push('O arquivo do enunciado está vazio.');
+  else if (p.enunciado.tipo === 'markdown') {
+    const { imagens } = p.enunciado;
+    const analise = analisarMarkdown(p.enunciado.texto);
+    if (analise.vazio) erros.push('Escreva o texto do enunciado.');
+    for (const nome of analise.imagens)
+      if (!Object.hasOwn(imagens, nome)) erros.push(`A imagem "${nome}" citada no enunciado não foi adicionada.`);
+    if (!p.casos.some((c) => c.exemplo)) avisos.push('Nenhum caso está marcado como exemplo do enunciado.');
+  } else if (p.enunciado.conteudo.length === 0) erros.push('O arquivo do enunciado está vazio.');
   else if (!/^[a-z0-9]{1,8}$/.test(p.enunciado.extensao)) erros.push('A extensão do enunciado é inválida.');
 
   validarLimites(p.limites, 'Limites', erros);

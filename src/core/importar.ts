@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { compararNomes, decodificar } from './nomes';
-import { lf, MARCA_ESPACOS, scriptComparacao } from './pacote';
+import { ARQUIVO_EXTRAS, lf, MARCA_ESPACOS, PASTA_IMAGENS, scriptComparacao, type Extras } from './pacote';
 import { EXTENSOES, LINGUAGENS, type Limites, type LimitesPorLinguagem, type Linguagem, type Problema } from './tipos';
 
 export interface Importado {
@@ -31,6 +31,16 @@ function lerLimites(script: string): Limites | null {
   return tempo === undefined || memoria === undefined ? null : { tempo, memoria };
 }
 
+function lerExtras(json: string | null): Extras | null {
+  if (json === null) return null;
+  try {
+    const e = JSON.parse(json) as Partial<Extras> | null;
+    return typeof e?.markdown === 'string' && Array.isArray(e.exemplos) ? (e as Extras) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Abre um pacote do BOCA, gerado por este app ou não. */
 export async function importarPacote(bytes: Uint8Array): Promise<Importado> {
   let zip: JSZip;
@@ -58,8 +68,17 @@ export async function importarPacote(bytes: Uint8Array): Promise<Importado> {
   if (info.descfile) {
     const conteudo = await ler(`description/${info.descfile}`);
     const extensao = /\.([A-Za-z0-9]+)$/.exec(info.descfile)?.[1]?.toLowerCase() ?? 'txt';
-    if (conteudo) enunciado = { extensao, conteudo };
+    if (conteudo) enunciado = { tipo: 'arquivo', extensao, conteudo };
     else avisos.push(`O enunciado (${info.descfile}) não está no ZIP.`);
+  }
+
+  const extras = lerExtras(await lerTexto(`description/${ARQUIVO_EXTRAS}`));
+  const markdown = extras && (await lerTexto(`description/${extras.markdown}`));
+  if (extras && markdown !== null) {
+    const pasta = `${raiz}description/${PASTA_IMAGENS}/`;
+    const imagens: Record<string, Uint8Array> = {};
+    for (const c of caminhos.filter((x) => x.startsWith(pasta))) imagens[c.slice(pasta.length)] = await zip.file(c)!.async('uint8array');
+    enunciado = { tipo: 'markdown', texto: markdown, imagens };
   }
 
   // O limite mais comum vira o geral; o resto fica como ajuste da linguagem.
@@ -100,6 +119,9 @@ export async function importarPacote(bytes: Uint8Array): Promise<Importado> {
     if (saida === null) avisos.push(`O caso ${nome} não tem saída no ZIP.`);
     casos.push({ entrada: (await lerTexto(`input/${nome}`)) ?? '', saida: saida ?? '' });
   }
+
+  if (enunciado?.tipo === 'markdown')
+    for (const i of extras!.exemplos) if (casos[i]) casos[i].exemplo = true;
 
   let aceitarDiferencaDeEspacos = false;
   let comparacaoPropria = false;

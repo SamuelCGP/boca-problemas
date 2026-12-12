@@ -4,6 +4,7 @@ import { importarPacote } from '../core/importar';
 import { gerarPacote } from '../core/pacote';
 import { arquivosSoltos, baixar, bytesDe } from './arquivos';
 import { Formulario } from './Formulario';
+import { renderizarEnunciado } from './pdf';
 import { conferir, letra, novoRascunho, type Rascunho } from './rascunho';
 
 interface Mensagem {
@@ -92,7 +93,7 @@ export function App() {
     setOcupado(true);
     try {
       const pacotes: Uint8Array[] = [];
-      for (const r of alvos) pacotes.push(await gerarPacote(r));
+      for (const r of alvos) pacotes.push(await gerarPacote(r, renderizarEnunciado));
       const texto = await acao(pacotes);
       // Só marca como baixado o que não mudou enquanto o ZIP era gerado.
       setLista((l) => l.map((r) => (alvos.includes(r) ? { ...r, alterado: false } : r)));

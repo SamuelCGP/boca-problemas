@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'rea
 import { decodificar, parear, sugerirNomeCurto } from '../core/nomes';
 import { limitesDe, LINGUAGENS, NOMES_DAS_LINGUAGENS, type CasoDeTeste, type Limites, type Linguagem } from '../core/tipos';
 import { arquivosSoltos, bytesDe, tamanho, type ArquivoSolto } from './arquivos';
+import { EditorMarkdown } from './EditorMarkdown';
 import type { Rascunho } from './rascunho';
 
 interface Props {
@@ -71,12 +72,42 @@ function Dados({ r, alterar }: Props) {
   );
 }
 
+const MODELO_MARKDOWN = '\n\n## Entrada\n\n\n\n## Saída\n\n';
+
 function Enunciado({ r, alterar }: Props) {
+  const { enunciado } = r;
+  const emMarkdown = enunciado?.tipo === 'markdown';
+  const trocar = (markdown: boolean) => {
+    if (markdown === emMarkdown) return;
+    alterar((x) => ({
+      enunciado: x.outroEnunciado ?? (markdown ? { tipo: 'markdown', texto: MODELO_MARKDOWN, imagens: {} } : null),
+      outroEnunciado: x.enunciado,
+    }));
+  };
+  return (
+    <section>
+      <h2>Enunciado</h2>
+      <div className="opcoes" role="radiogroup" aria-label="Tipo de enunciado">
+        <label><input type="radio" name="tipo-enunciado" checked={!emMarkdown} onChange={() => trocar(false)} />Anexar PDF</label>
+        <label><input type="radio" name="tipo-enunciado" checked={emMarkdown} onChange={() => trocar(true)} />Escrever em Markdown</label>
+      </div>
+      {emMarkdown ? (
+        <EditorMarkdown
+          r={r}
+          enunciado={enunciado}
+          aoMudar={(m) => alterar((x) => (x.enunciado?.tipo === 'markdown' ? { enunciado: { ...x.enunciado, ...m(x.enunciado) } } : {}))}
+        />
+      ) : (
+        <AnexoPdf enunciado={enunciado} alterar={alterar} />
+      )}
+    </section>
+  );
+}
+
+function AnexoPdf({ enunciado, alterar }: { enunciado: Extract<Rascunho['enunciado'], { tipo: 'arquivo' }> | null; alterar: Props['alterar'] }) {
   const campo = useRef<HTMLInputElement>(null);
   const [erro, setErro] = useState('');
   const [url, setUrl] = useState('');
-  const { enunciado } = r;
-
   useEffect(() => {
     if (enunciado?.extensao !== 'pdf') {
       setUrl('');
@@ -95,12 +126,11 @@ function Enunciado({ r, alterar }: Props) {
       return;
     }
     setErro('');
-    alterar(() => ({ enunciado: { extensao: 'pdf', conteudo } }));
+    alterar(() => ({ enunciado: { tipo: 'arquivo', extensao: 'pdf', conteudo } }));
   };
 
   return (
-    <section>
-      <h2>Enunciado</h2>
+    <>
       <Solta aoSoltar={(a) => usar(a[0]?.arquivo)}>
         {enunciado ? (
           <span>
@@ -128,7 +158,7 @@ function Enunciado({ r, alterar }: Props) {
         />
       </Solta>
       {erro && <p className="erro" role="alert">{erro}</p>}
-    </section>
+    </>
   );
 }
 
@@ -275,6 +305,17 @@ function Casos({ r, alterar }: Props) {
           <li key={i}>
             <div className="cabecalho-caso">
               <h3>Caso {i + 1}</h3>
+              {r.enunciado?.tipo === 'markdown' && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={c.exemplo ?? false}
+                    aria-label={`Mostrar o caso ${i + 1} no enunciado`}
+                    onChange={(e) => mudar(i, { exemplo: e.target.checked })}
+                  />
+                  Mostrar no enunciado
+                </label>
+              )}
               <button
                 type="button"
                 aria-label={`Remover caso ${i + 1}`}

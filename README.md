@@ -3,8 +3,8 @@
 Gera pacotes de problemas (ZIP) para o [BOCA](https://github.com/cassiopc/boca), sem precisar
 montar pastas e scripts à mão. Tudo roda no navegador; nada é enviado a um servidor.
 
-Já dá para montar vários problemas, anexar o enunciado em PDF, adicionar casos de teste em lote e
-reabrir ZIPs prontos. Falta escrever o enunciado em Markdown e publicar no Firebase Hosting.
+Dá para montar vários problemas, anexar o enunciado em PDF ou escrevê-lo em Markdown, adicionar
+casos de teste em lote e reabrir ZIPs prontos. Falta publicar no Firebase Hosting.
 
 ```bash
 npm install
@@ -20,6 +20,12 @@ npm run exemplo    # cria saida/soma.zip
 1. Em uma prova de teste, cadastre `saida/soma.zip` na tela **Problems** do admin.
 2. Como time, envie as soluções de `exemplos/soma/certas` (esperado: YES) e de
    `exemplos/soma/erradas` (esperado: Wrong answer, 1 de 5 testes no BOCA-CM).
+
+## Enunciado em Markdown
+
+O app converte o texto em PDF e guarda o original no ZIP (`description/*.md`, `imagens/` e
+`boca-problemas.json`), para poder reabri-lo. O BOCA ignora esses arquivos extras. Fórmulas em
+LaTeX não são suportadas. As fontes do PDF são as DejaVu, que podem ser redistribuídas.
 
 ## Origem dos scripts
 

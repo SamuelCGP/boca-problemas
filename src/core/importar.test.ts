@@ -8,7 +8,7 @@ import type { Problema } from './tipos';
 const problema: Problema = {
   nomeCompleto: "Caixa d'água (fácil)!",
   nomeCurto: 'caixa',
-  enunciado: { extensao: 'pdf', conteudo: new Uint8Array([37, 80, 0, 255]) },
+  enunciado: { tipo: 'arquivo', extensao: 'pdf', conteudo: new Uint8Array([37, 80, 0, 255]) },
   limites: { tempo: 2, memoria: 512 },
   limitesPorLinguagem: { java: { tempo: 4 }, kt: { tempo: 6, memoria: 1024 } },
   casos: Array.from({ length: 12 }, (_, i) => ({ entrada: `${i}\n`, saida: `r${i}\n` })),
@@ -18,6 +18,16 @@ const problema: Problema = {
 describe('importarPacote', () => {
   it('reabre sem perdas um pacote gerado aqui', async () => {
     expect(await importarPacote(await gerarPacote(problema))).toEqual({ problema, avisos: [] });
+  });
+  it('reabre o enunciado em Markdown com imagens e exemplos', async () => {
+    const p: Problema = {
+      ...problema,
+      enunciado: { tipo: 'markdown', texto: 'Olá ![](fig.png)\n', imagens: { 'fig.png': new Uint8Array([1, 2, 255]) } },
+      casos: problema.casos.map((c, i) => (i === 1 ? { ...c, exemplo: true } : c)),
+    };
+    const zip = await gerarPacote(p, async () => new Uint8Array([37, 80]));
+    expect(await importarPacote(zip)).toEqual({ problema: p, avisos: [] });
+    expect([...await (await JSZip.loadAsync(zip)).file('description/caixa.pdf')!.async('uint8array')]).toEqual([37, 80]);
   });
   it('aceita o conteúdo dentro de uma pasta e avisa sobre o que não dá para manter', async () => {
     const z = new JSZip();

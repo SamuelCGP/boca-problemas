@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { analisarMarkdown } from './markdown';
 import { EXTENSOES, limitesDe, LINGUAGENS, type Limites, type Linguagem, type Problema } from './tipos';
 import { validar } from './validar';
 
@@ -67,8 +68,22 @@ exit 0
 `;
 }
 
-/** Monta o ZIP no formato de problema do BOCA. Lança ProblemaInvalido se houver erros. */
-export async function gerarPacote(p: Problema): Promise<Uint8Array> {
+/** O que o BOCA não usa, mas este app precisa para reabrir o ZIP sem perder nada. */
+export interface Extras {
+  versao: 1;
+  /** Arquivo do enunciado em Markdown, dentro de description/. */
+  markdown: string;
+  /** Posições (a partir de 0) dos casos que aparecem no enunciado. */
+  exemplos: number[];
+}
+export const ARQUIVO_EXTRAS = 'boca-problemas.json';
+export const PASTA_IMAGENS = 'imagens';
+
+/**
+ * Monta o ZIP no formato de problema do BOCA. Lança ProblemaInvalido se houver erros.
+ * `renderizar` transforma o enunciado em Markdown em PDF.
+ */
+export async function gerarPacote(p: Problema, renderizar?: (p: Problema) => Promise<Uint8Array>): Promise<Uint8Array> {
   const { erros } = validar(p);
   if (erros.length > 0) throw new ProblemaInvalido(erros);
 
@@ -94,9 +109,26 @@ export async function gerarPacote(p: Problema): Promise<Uint8Array> {
   // Com aspas: sem elas, caracteres como "(" e "!" invalidam o arquivo para o PHP.
   let info = `basename="${p.nomeCurto}"\nfullname="${p.nomeCompleto.trim()}"\n`;
   if (p.enunciado) {
-    const arquivo = `${p.nomeCurto}.${p.enunciado.extensao}`;
-    info += `descfile="${arquivo}"\n`;
-    zip.file(`description/${arquivo}`, p.enunciado.conteudo, { createFolders: false, unixPermissions: 0o644 });
+    const binario = (nome: string, conteudo: Uint8Array) =>
+      zip.file(`description/${nome}`, conteudo, { createFolders: false, unixPermissions: 0o644 });
+    let extensao = 'pdf';
+    if (p.enunciado.tipo === 'arquivo') {
+      extensao = p.enunciado.extensao;
+      binario(`${p.nomeCurto}.${extensao}`, p.enunciado.conteudo);
+    } else {
+      if (!renderizar) throw new Error('Falta o gerador de PDF para o enunciado em Markdown.');
+      binario(`${p.nomeCurto}.pdf`, await renderizar(p));
+      const extras: Extras = {
+        versao: 1,
+        markdown: `${p.nomeCurto}.md`,
+        exemplos: p.casos.flatMap((c, i) => (c.exemplo ? [i] : [])),
+      };
+      texto(`description/${extras.markdown}`, p.enunciado.texto);
+      texto(`description/${ARQUIVO_EXTRAS}`, JSON.stringify(extras, null, 2) + '\n');
+      for (const nome of analisarMarkdown(p.enunciado.texto).imagens)
+        binario(`${PASTA_IMAGENS}/${nome}`, p.enunciado.imagens[nome]!);
+    }
+    info += `descfile="${p.nomeCurto}.${extensao}"\n`;
   }
   texto('description/problem.info', info);
 

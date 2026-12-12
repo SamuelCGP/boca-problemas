@@ -7,7 +7,7 @@ import { validar } from './validar';
 const base = (extra: Partial<Problema> = {}): Problema => ({
   nomeCompleto: 'Soma (fácil)!',
   nomeCurto: 'soma',
-  enunciado: { extensao: 'pdf', conteudo: new Uint8Array([37, 80, 68, 70, 0, 255]) },
+  enunciado: { tipo: 'arquivo', extensao: 'pdf', conteudo: new Uint8Array([37, 80, 68, 70, 0, 255]) },
   limites: { tempo: 1, memoria: 512 },
   casos: [{ entrada: '1 2\r\n', saida: '3' }],
   aceitarDiferencaDeEspacos: false,

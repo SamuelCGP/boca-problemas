@@ -1,4 +1,4 @@
-import type { Problema } from '../core/tipos';
+import type { Enunciado, Problema } from '../core/tipos';
 import { validar, type Resultado } from '../core/validar';
 
 /** Um problema em edição. Nada disto é gravado: some ao fechar a aba. */
@@ -6,6 +6,8 @@ export interface Rascunho extends Problema {
   id: number;
   /** Depois que a pessoa edita o nome curto, ele deixa de seguir o nome completo. */
   curtoEditado: boolean;
+  /** O enunciado do outro modo (PDF ou Markdown), para trocar de modo sem perder nada. */
+  outroEnunciado: Enunciado | null;
   /** Tem alterações que ainda não foram baixadas. */
   alterado: boolean;
   /** Avisos de quando o ZIP foi aberto. */
@@ -27,7 +29,7 @@ const problemaVazio = (): Problema => ({
 });
 
 export function novoRascunho(p?: Problema, recados: string[] = []): Rascunho {
-  return { ...(p ?? problemaVazio()), id: proximoId++, curtoEditado: !!p?.nomeCurto, alterado: false, recados, recadosDosCasos: [] };
+  return { ...(p ?? problemaVazio()), id: proximoId++, curtoEditado: !!p?.nomeCurto, outroEnunciado: null, alterado: false, recados, recadosDosCasos: [] };
 }
 
 /** Validação do problema somada ao que só dá para ver olhando a lista inteira. */

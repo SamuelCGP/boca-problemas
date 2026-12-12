@@ -28,6 +28,7 @@ try {
     nomeCompleto: 'Soma de dois números (teste)',
     nomeCurto: 'soma',
     enunciado: {
+      tipo: 'arquivo',
       extensao: 'pdf',
       conteudo: pdfSimples(['Soma de dois números (teste)', '', 'Leia dois inteiros A e B e imprima A + B.', '',
         'Entrada: 2 3', 'Saída: 5', '', 'Em Java, a classe principal deve se chamar soma.']),

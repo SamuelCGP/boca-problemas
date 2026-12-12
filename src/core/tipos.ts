@@ -35,13 +35,15 @@ export const NOMES_DAS_LINGUAGENS: Record<Linguagem, string> = {
 export interface CasoDeTeste {
   entrada: string;
   saida: string;
+  /** Aparece no enunciado escrito em Markdown. */
+  exemplo?: boolean;
 }
 
-export interface Enunciado {
-  /** Sem ponto: "pdf", "txt"... */
-  extensao: string;
-  conteudo: Uint8Array;
-}
+export type Enunciado =
+  /** Extensão sem ponto: "pdf", "txt"... */
+  | { tipo: 'arquivo'; extensao: string; conteudo: Uint8Array }
+  /** Vira PDF ao gerar o pacote. As imagens são citadas no texto pelo nome. */
+  | { tipo: 'markdown'; texto: string; imagens: Record<string, Uint8Array> };
 
 export interface Problema {
   nomeCompleto: string;
